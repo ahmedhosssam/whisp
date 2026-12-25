@@ -1,0 +1,17 @@
+# Python
+.venv/
+__pycache__/
+
+# macOS
+.DS_Store
+
+# Audio
+*.wav
+*.mp3
+*.m4a
+*.aac
+*.aiff
+*.aif
+*.flac
+*.ogg
+*.opus

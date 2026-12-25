@@ -1,0 +1,19 @@
+[project]
+name = "whisp"
+version = "0.1.0"
+description = "Trying out pywhispercpp"
+requires-python = ">=3.13"
+dependencies = [
+    "numpy>=2.5.5",
+    "pywhispercpp>=1.5.1",
+    "sounddevice>=0.5.6",
+]
+
+[project.scripts]
+dictate = "whisp.dictate:main"
+record = "whisp.recording:main"
+transcribe = "whisp.transcribe:main"
+
+[build-system]
+requires = ["uv_build>=0.13.6,<0.14.0"]
+build-backend = "uv_build"
