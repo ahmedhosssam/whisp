@@ -42,7 +42,8 @@ def dictate(
             "System Settings > Privacy & Security > Microphone."
         )
 
-    return " ".join(segment.text for segment in model.transcribe(audio))
+    # suppress_nst leaves out notes such as [BLANK_AUDIO], which aren't speech.
+    return " ".join(segment.text for segment in model.transcribe(audio, suppress_nst=True))
 
 
 def main() -> None:
