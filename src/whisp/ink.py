@@ -21,9 +21,9 @@ from whisp.voice_level import BANDS
 # Sizes in points
 SIZE = 96  # the whole disc
 CENTER = SIZE / 2
-REST = 7  # radius of the drop when it's quiet
-SWELL = 9  # how much the loudest voice adds to it
-LOBES = 6  # how far its shape can stretch
+REST = 9  # radius of the drop when it's quiet
+SWELL = 15  # how much the loudest voice adds to it
+LOBES = 22  # how far its shape can stretch
 
 NIGHT = (0.07, 0.06, 0.10)
 CREAM = (1.00, 0.96, 0.86)
