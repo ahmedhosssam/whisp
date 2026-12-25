@@ -2,17 +2,18 @@
 
 import queue
 import sys
-from collections.abc import Iterator
+import threading
+from collections.abc import Callable, Iterator
 
 import numpy as np
 import sounddevice as sd
 
 SAMPLE_RATE = 16_000  # Hz, the rate Whisper expects
-CHUNK_SECONDS = 0.1
+CHUNK_SECONDS = 0.032  # short, so the animation keeps up with the voice
 
 
-def stream() -> Iterator[np.ndarray]:
-    """Yield mono float32 chunks (-1 to 1) as they are spoken, until the caller stops.
+def stream(stop: threading.Event | None = None) -> Iterator[np.ndarray]:
+    """Yield mono float32 chunks (-1 to 1) as they are spoken, until the caller stops or sets `stop`.
 
     Capture runs on its own thread, so chunks queue up while the caller is busy
     instead of being lost.
@@ -31,20 +32,30 @@ def stream() -> Iterator[np.ndarray]:
         dtype="float32",
         callback=on_audio,
     ):
-        while True:
-            yield chunks.get()
+        while not (stop and stop.is_set()):
+            try:
+                yield chunks.get(timeout=0.1)
+            except queue.Empty:
+                pass  # nothing from the mic yet; check `stop` again
 
 
-def record() -> np.ndarray:
-    """Record until Ctrl+C, showing a live volume bar, and return all the audio."""
+def record(
+    stop: threading.Event | None = None,
+    on_chunk: Callable[[np.ndarray], None] | None = None,
+) -> np.ndarray:
+    """Record until Ctrl+C and return all the audio.
+
+    Python sends Ctrl+C only to the main thread, so from any other thread, set `stop` instead.
+    `on_chunk` gets each piece of audio as it arrives. Use it rather than opening the mic
+    again: two streams at once stop each other.
+    """
     print("Listening... press Ctrl+C to stop.")
     chunks: list[np.ndarray] = []
     try:
-        for chunk in stream():
+        for chunk in stream(stop):
             chunks.append(chunk)
-            volume = float(np.sqrt(np.mean(chunk**2)))
-            bar = "#" * min(int(volume * 200), 40)
-            print(f"\r[{bar:<40}]", end="", flush=True)
+            if on_chunk:
+                on_chunk(chunk)
     except KeyboardInterrupt:
         pass
 

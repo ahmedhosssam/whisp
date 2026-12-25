@@ -24,9 +24,15 @@ class VoiceLevel:
         self._block = np.zeros(BLOCK, np.float32)
         self._floor = -50.0  # dB, the room's own noise, learned while listening
 
+    def hear(self, block: np.ndarray) -> None:
+        """Take in the latest BLOCK samples of sound."""
+        self._block = block
+
     def start(self) -> None:
+        """Listen to the mic directly. Don't use this while recording; pass the audio to hear()."""
+
         def on_audio(data: np.ndarray, frames: int, time, status: sd.CallbackFlags) -> None:
-            self._block = data[:, 0].copy()  # sounddevice reuses its buffer
+            self.hear(data[:, 0].copy())  # sounddevice reuses its buffer
 
         try:
             self._stream = sd.InputStream(

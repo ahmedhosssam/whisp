@@ -94,6 +94,11 @@ class Popup:
         fade.setDuration_(0.2)
         self._ink.layer.addAnimation_forKey_(fade, "fade")
 
+    def hide(self) -> None:
+        """Stop the animation and take the popup off the screen."""
+        self._timer.invalidate()
+        self._panel.orderOut_(None)
+
 
 def main() -> None:
     app = NSApplication.sharedApplication()
