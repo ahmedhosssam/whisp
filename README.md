@@ -54,12 +54,18 @@ uv run transcribe <file>  # transcribe an audio or video file
 
 ## If something goes wrong
 
-Whisp runs in the background, so its errors are hidden. To see them, quit Whisp and run it in
-the terminal:
+Whisp keeps a log of everything it does in `~/Library/Logs/Whisp/log.txt`: each hold and why it
+ended, the mic it used, how long transcribing took, which app the text was pasted into, and
+every error or crash.
 
 ```sh
-uv run python -m whisp.menu_bar
+open ~/Library/Logs/Whisp/log.txt     # read it
+tail -f ~/Library/Logs/Whisp/log.txt  # watch it while you use Whisp
 ```
+
+The log stays on your Mac, but it includes the text you dictate, so read it before you share it.
+It never includes the keys you type. Once it passes 5 MB, the next start moves it to
+`log.old.txt`, replacing the one before.
 
 ## How it works
 
@@ -76,6 +82,7 @@ uv run python -m whisp.menu_bar
 | `ink.py` | Draws the animation in the popup |
 | `voice_level.py` | Measures how loud and how sharp your voice is, for the animation |
 | `transcribe.py` | Transcribes a file |
+| `log.py` | Writes the log |
 
 Built with [transcribe.cpp](https://github.com/handy-computer/transcribe.cpp),
 [pywhispercpp](https://github.com/absadiki/pywhispercpp),

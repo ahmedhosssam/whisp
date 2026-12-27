@@ -24,6 +24,7 @@ from Foundation import NSRunLoop, NSRunLoopCommonModes, NSTimer
 from Quartz import CABasicAnimation, CASpringAnimation, CGRectMake
 
 from whisp.ink import SIZE, Ink
+from whisp.log import log_errors, logger, setup
 from whisp.voice_level import VoiceLevel
 
 MARGIN = 12  # points from the screen's edges; also room for the pop to overshoot
@@ -37,6 +38,7 @@ class Popup:
         self._voice = voice
         screen = NSScreen.mainScreen()
         area = screen.visibleFrame()  # excludes the menu bar
+        logger.debug("Showing the popup on %s", screen.localizedName())
         side = SIZE + 2 * MARGIN
         self._panel = NSPanel.alloc().initWithContentRect_styleMask_backing_defer_(
             CGRectMake(
@@ -71,8 +73,13 @@ class Popup:
         """Pop onto the screen and start following the voice."""
         started = time.monotonic()
 
+        @log_errors
         def on_frame(timer) -> None:
-            self._ink.update(time.monotonic() - started, *self._voice.read())
+            try:
+                self._ink.update(time.monotonic() - started, *self._voice.read())
+            except Exception:
+                timer.invalidate()  # or the same error would fill the log 60 times a second
+                raise
 
         self._timer = NSTimer.timerWithTimeInterval_repeats_block_(1 / FPS, True, on_frame)
         # Common modes keep it moving while a menu is open.
@@ -101,6 +108,7 @@ class Popup:
 
 
 def main() -> None:
+    setup()
     app = NSApplication.sharedApplication()
     app.setActivationPolicy_(NSApplicationActivationPolicyAccessory)  # no Dock icon
     signal.signal(signal.SIGINT, signal.SIG_DFL)  # let Ctrl+C end AppKit's loop

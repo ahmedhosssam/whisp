@@ -4,11 +4,10 @@ The animation uses it to move with your voice. Only the latest 32 ms of sound is
 and nothing is recorded or transcribed.
 """
 
-import sys
-
 import numpy as np
 import sounddevice as sd
 
+from whisp.log import logger
 from whisp.recording import SAMPLE_RATE
 
 BLOCK = 512  # samples per reading, about 32 ms
@@ -44,7 +43,7 @@ class VoiceLevel:
             )
             self._stream.start()
         except sd.PortAudioError as error:
-            print(f"mic: {error}. The animation won't follow your voice.", file=sys.stderr)
+            logger.error("The animation won't follow your voice, because the mic failed: %s", error)
 
     def read(self) -> tuple[float, np.ndarray]:
         """The volume from 0 to 1, and how much of the sound is in each band (adds up to 1)."""

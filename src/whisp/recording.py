@@ -3,10 +3,13 @@
 import queue
 import sys
 import threading
+import time
 from collections.abc import Callable, Iterator
 
 import numpy as np
 import sounddevice as sd
+
+from whisp.log import logger, setup
 
 SAMPLE_RATE = 16_000  # Hz, the rate Whisper expects
 CHUNK_SECONDS = 0.032  # short, so the animation keeps up with the voice
@@ -22,7 +25,7 @@ def stream(stop: threading.Event | None = None) -> Iterator[np.ndarray]:
 
     def on_audio(data: np.ndarray, frames: int, time, status: sd.CallbackFlags) -> None:
         if status:
-            print(f"mic: {status}", file=sys.stderr)
+            logger.warning("The mic reported a problem: %s", status)
         chunks.put(data[:, 0].copy())  # sounddevice reuses its buffer
 
     with sd.InputStream(
@@ -31,7 +34,8 @@ def stream(stop: threading.Event | None = None) -> Iterator[np.ndarray]:
         channels=1,
         dtype="float32",
         callback=on_audio,
-    ):
+    ) as mic:
+        logger.info("Recording from %s.", sd.query_devices(mic.device)["name"])
         while not (stop and stop.is_set()):
             try:
                 yield chunks.get(timeout=0.1)
@@ -49,7 +53,9 @@ def record(
     `on_chunk` gets each piece of audio as it arrives. Use it rather than opening the mic
     again: two streams at once stop each other.
     """
-    print("Listening... press Ctrl+C to stop.")
+    if stop is None:
+        logger.info("Listening... press Ctrl+C to stop.")
+    started = time.monotonic()
     chunks: list[np.ndarray] = []
     try:
         for chunk in stream(stop):
@@ -57,14 +63,21 @@ def record(
             if on_chunk:
                 on_chunk(chunk)
     except KeyboardInterrupt:
-        pass
+        sys.stdout.write("\n")  # the terminal shows ^C, so the next message needs its own line
 
     audio = np.concatenate(chunks) if chunks else np.zeros(0, np.float32)
-    print(f"\nStopped. Recorded {len(audio) / SAMPLE_RATE:.1f} seconds.")
+    logger.info("Stopped. Recorded %.1f seconds.", len(audio) / SAMPLE_RATE)
+    # Much less sound than time means the mic started late or dropped some of it.
+    logger.debug(
+        "The mic was in use for %.1f seconds. The loudest sound was %.3f, from 0 (silence) to 1.",
+        time.monotonic() - started,
+        np.abs(audio).max(initial=0),
+    )
     return audio
 
 
 def main() -> None:
+    setup()
     record()
 
 

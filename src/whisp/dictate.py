@@ -1,7 +1,9 @@
 """Record your voice, then print what you said: uv run dictate [model]"""
 
+import logging
 import sys
 import threading
+import time
 from collections.abc import Callable
 from functools import cache
 
@@ -10,6 +12,7 @@ from huggingface_hub import hf_hub_download
 from pywhispercpp.model import Model
 from pywhispercpp.utils import redirect_stderr
 
+from whisp.log import logger, setup
 from whisp.recording import record
 
 DEFAULT_MODEL = "base.en"
@@ -24,9 +27,18 @@ def load_model(model_name: str) -> Model:
     return Model(model_name, print_progress=False, redirect_whispercpp_logs_to=None)
 
 
+def _log_engine(level: int, message: str) -> None:
+    """Log what transcribe.cpp reports, except its debug messages, which are only noise."""
+    levels = {1: logging.DEBUG, 2: logging.WARNING, 3: logging.ERROR}
+    if level in levels:
+        logger.log(levels[level], "transcribe.cpp: %s", message.rstrip())
+
+
 @cache
 def load_qwencleo_asr():
     """QwenCleo-ASR shrunk to 8 bits: 2.2 GB instead of 4.1. Downloaded on first use."""
+    logger.info("Loading QwenCleo-ASR. The first time, this downloads 2.2 GB.")
+    started = time.monotonic()
     path = hf_hub_download(
         "reomar15/QwenCleo-ASR-transcribe-cpp-GGUF",
         "QwenCleo-ASR-1.7B-Q8_0.gguf",
@@ -35,8 +47,10 @@ def load_qwencleo_asr():
     with redirect_stderr(to=None):  # hides the logs it prints as soon as it's imported
         import transcribe_cpp
 
-        transcribe_cpp.set_log_callback(None)
-        return transcribe_cpp.Model(path)
+        transcribe_cpp.set_log_callback(_log_engine)
+        model = transcribe_cpp.Model(path)
+    logger.info("Loaded QwenCleo-ASR in %.1f seconds.", time.monotonic() - started)
+    return model
 
 
 def dictate(
@@ -78,22 +92,30 @@ def dictate_qwnecleo_asr(
             "System Settings > Privacy & Security > Microphone."
         )
 
+    logger.debug("Transcribing")
+    started = time.monotonic()
     with asr.session() as session:
         try:
-            return session.run(audio, language="ar").text  # English words still come out in English
+            result = session.run(audio, language="ar")  # English words still come out in English
         except OutputTruncated as error:
             # It got stuck repeating itself, often on a sound that isn't speech, or ran out of room.
-            print("The model stopped early, so some words may be missing.", file=sys.stderr)
-            return error.partial_result.text  # what it had by then, without the repeats
+            logger.warning("The model stopped early, so some words may be missing: %r", error)
+            result = error.partial_result  # what it had by then, without the repeats
+    logger.debug(
+        "Transcribed in %.1f seconds: %d characters", time.monotonic() - started, len(result.text)
+    )
+    return result.text
 
 
 def main() -> None:
+    setup()
     model_name = sys.argv[1] if len(sys.argv) > 1 else DEFAULT_MODEL
     try:
         text = dictate_qwnecleo_asr()
     except NoSoundError as error:
-        sys.exit(str(error))
-    print(f"\n{text or '(no speech detected)'}")
+        logger.error(error)
+        sys.exit(1)
+    logger.info("%s", text or "(no speech detected)")
 
 
 if __name__ == "__main__":
