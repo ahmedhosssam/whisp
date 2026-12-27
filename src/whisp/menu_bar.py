@@ -5,6 +5,7 @@ Hold Option to talk, and let go to paste what you said wherever the cursor is.
 To keep it in the terminal and see the log as it runs: uv run python -m whisp.menu_bar
 """
 
+import os
 import sys
 import threading
 from pathlib import Path
@@ -76,6 +77,14 @@ class Dictation:
             logger.info("Nothing to paste")
 
 
+def end() -> None:
+    """Quit at once, even in the middle of a dictation."""
+    logger.info("Quitting")  # if the log ends without this, Whisp crashed or was killed
+    # A normal exit crashes in the speech engine, which expects its model to be freed first.
+    # Freeing it here wouldn't be enough, because that can't be done while it's transcribing.
+    os._exit(0)
+
+
 def main() -> None:
     setup()
     lock = claim()  # held until Whisp quits
@@ -96,8 +105,7 @@ def main() -> None:
             "Allow your terminal in System Settings > Privacy & Security > Accessibility."
         )
 
-    # If the log ends without "Quitting", Whisp crashed or was killed.
-    rumps.events.before_quit.register(lambda: logger.info("Quitting"))
+    rumps.events.before_quit.register(end)
     rumps.events.on_sleep.register(lambda: logger.info("The Mac is going to sleep"))
     rumps.events.on_wake.register(lambda: logger.info("The Mac woke up"))
 
