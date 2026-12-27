@@ -8,8 +8,10 @@ To keep it in the terminal and see the log as it runs: uv run python -m whisp.me
 import os
 import sys
 import threading
+import time
 from pathlib import Path
 
+import numpy as np
 import rumps
 from AppKit import NSApplication, NSApplicationActivationPolicyAccessory
 from PyObjCTools import AppHelper
@@ -26,6 +28,10 @@ from whisp.single_instance import claim
 from whisp.voice_level import VoiceLevel
 
 ICON = Path(__file__).with_name("icon.png")
+
+# Bluetooth headphones send pure silence for about a second, until their mic is really on.
+MIC_ON = 0.00005  # any sound above this means it's on, even the faint noise of a quiet room
+MIC_WAIT_SECONDS = 1.5  # after this, assume it's on, since some mics are silent until you speak
 
 
 class Dictation:
@@ -50,27 +56,47 @@ class Dictation:
         self._listening = self._busy = True
         self._cancelled = False
         self._stop = threading.Event()
-        voice = VoiceLevel()
-        self._popup = Popup(voice)
-        self._popup.show()
+        self._popup = None  # shown once the mic is on, so that it means "speak now"
         # AppKit needs the main thread, so recording and transcribing get their own.
-        threading.Thread(target=self._dictate, args=(self.language, voice), daemon=True).start()
+        threading.Thread(target=self._dictate, args=(self.language,), daemon=True).start()
+
+    @log_errors
+    def _show_popup(self, voice: VoiceLevel) -> None:
+        if self._listening:  # or Option was let go before the mic was on
+            self._popup = Popup(voice)
+            self._popup.show()
 
     def finish(self) -> None:
         if self._listening:
             self._listening = False
             self._stop.set()
-            self._popup.hide()
+            if self._popup:
+                self._popup.hide()
 
     def cancel(self) -> None:
         if self._listening:
             self._cancelled = True
             self.finish()
 
-    def _dictate(self, language: Language, voice: VoiceLevel) -> None:
+    def _dictate(self, language: Language) -> None:
+        voice = VoiceLevel()
+        started = time.monotonic()
+        mic_on = False
+
+        def on_chunk(chunk: np.ndarray) -> None:
+            nonlocal mic_on
+            if not mic_on:
+                waited = time.monotonic() - started
+                if np.abs(chunk).max() < MIC_ON and waited < MIC_WAIT_SECONDS:
+                    return
+                mic_on = True
+                logger.debug("The mic was on after %.2f seconds", waited)
+                AppHelper.callAfter(self._show_popup, voice)
+            voice.hear(chunk)
+
         text = ""
         try:
-            text = language.dictate(stop=self._stop, on_chunk=voice.hear)
+            text = language.dictate(stop=self._stop, on_chunk=on_chunk)
         except NoSoundError as error:
             logger.error(error)
         finally:

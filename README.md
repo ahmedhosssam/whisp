@@ -26,7 +26,8 @@ packaged as its own app, macOS gives them to the terminal you start it from:
 ## Usage
 
 1. Put your cursor where you want the text.
-2. Hold **Option** for half a second. A popup appears in the top-right corner.
+2. Hold **Option** for half a second. A popup appears in the top-right corner as soon as the
+   mic is on. Bluetooth headphones need up to a second more than the Mac's own mic.
 3. Speak. The drop in the popup moves with your voice.
 4. Let go. The text is pasted at your cursor.
 
