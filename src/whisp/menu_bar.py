@@ -15,8 +15,10 @@ from AppKit import NSApplication, NSApplicationActivationPolicyAccessory
 from PyObjCTools import AppHelper
 from Quartz import CGRequestPostEventAccess
 
-from whisp.dictate import NoSoundError, dictate_qwnecleo_asr, load_qwencleo_asr
+from whisp.dictate import NoSoundError
 from whisp.hotkey import watch_option
+from whisp.language_menu import LanguageMenu
+from whisp.languages import Language, last_used
 from whisp.log import log_errors, logger, setup
 from whisp.paste import paste
 from whisp.popup import Popup
@@ -30,8 +32,16 @@ class Dictation:
     """Listens while Option is held, then transcribes and pastes. One at a time."""
 
     def __init__(self) -> None:
+        self.language: Language | None = None  # none until the first model is ready
         self._listening = False
         self._busy = False  # from the start until the text is pasted
+
+    def use(self, language: Language) -> None:
+        """Dictate in this language from the next hold on. Its model must be loaded already."""
+        if not self.language:
+            watch_option(self.start, self.finish, self.cancel)
+        self.language = language
+        logger.info("Ready for %s. Hold Option to talk.", language.name)
 
     def start(self) -> None:
         if self._busy:
@@ -44,7 +54,7 @@ class Dictation:
         self._popup = Popup(voice)
         self._popup.show()
         # AppKit needs the main thread, so recording and transcribing get their own.
-        threading.Thread(target=self._dictate, args=(voice,), daemon=True).start()
+        threading.Thread(target=self._dictate, args=(self.language, voice), daemon=True).start()
 
     def finish(self) -> None:
         if self._listening:
@@ -57,10 +67,10 @@ class Dictation:
             self._cancelled = True
             self.finish()
 
-    def _dictate(self, voice: VoiceLevel) -> None:
+    def _dictate(self, language: Language, voice: VoiceLevel) -> None:
         text = ""
         try:
-            text = dictate_qwnecleo_asr(stop=self._stop, on_chunk=voice.hear)
+            text = language.dictate(stop=self._stop, on_chunk=voice.hear)
         except NoSoundError as error:
             logger.error(error)
         finally:
@@ -109,21 +119,9 @@ def main() -> None:
     rumps.events.on_sleep.register(lambda: logger.info("The Mac is going to sleep"))
     rumps.events.on_wake.register(lambda: logger.info("The Mac woke up"))
 
-    dictation = Dictation()
     # template=True lets macOS recolor the icon for light and dark menu bars.
-    app = rumps.App("Whisp", title="…", icon=str(ICON), template=True, quit_button="Quit")
-
-    def load() -> None:
-        load_qwencleo_asr()
-        AppHelper.callAfter(on_loaded)
-
-    @log_errors
-    def on_loaded() -> None:
-        app.title = None  # removes the "…"
-        watch_option(dictation.start, dictation.finish, dictation.cancel)
-        logger.info("Ready. Hold Option to talk.")
-
-    threading.Thread(target=load, daemon=True).start()  # so the icon doesn't wait for the model
+    app = rumps.App("Whisp", icon=str(ICON), template=True, quit_button="Quit")
+    LanguageMenu(app, Dictation()).choose(last_used())
     app.run()
 
 

@@ -713,6 +713,7 @@ dependencies = [
     { name = "pywhispercpp" },
     { name = "rumps" },
     { name = "sounddevice" },
+    { name = "tqdm" },
     { name = "transcribe-cpp" },
 ]
 
@@ -725,5 +726,6 @@ requires-dist = [
     { name = "pywhispercpp", specifier = ">=1.5.1" },
     { name = "rumps", specifier = ">=0.4.0" },
     { name = "sounddevice", specifier = ">=0.5.6" },
+    { name = "tqdm", specifier = ">=4.70.2" },
     { name = "transcribe-cpp", specifier = ">=0.6.0" },
 ]

@@ -8,23 +8,44 @@ from collections.abc import Callable
 from functools import cache
 
 import numpy as np
-from huggingface_hub import hf_hub_download
+from pywhispercpp.constants import MODELS_DIR
 from pywhispercpp.model import Model
 from pywhispercpp.utils import redirect_stderr
 
+from whisp.download import download
 from whisp.log import logger, setup
 from whisp.recording import record
 
 DEFAULT_MODEL = "base.en"
+
+# Both models hide what they print while loading. If they did it at the same time, the second
+# could leave stderr hidden for good, and with it any crash.
+_hiding_stderr = threading.Lock()
 
 
 class NoSoundError(Exception):
     """The mic delivered only silence, which is what macOS does when it isn't allowed."""
 
 
+def download_model(model_name: str, on_progress: Callable[[int], None] | None = None) -> str:
+    """Get a Whisper model, 148 MB for base.en. pywhispercpp's own folder keeps it."""
+    return download(
+        "ggerganov/whisper.cpp",
+        f"ggml-{model_name}.bin",
+        revision="5359861c739e955e79d9a303bcbc70fb988958b1",  # so the file can't change under us
+        folder=MODELS_DIR,
+        on_progress=on_progress,
+    )
+
+
 @cache  # loading takes a moment, so later dictations reuse the model
 def load_model(model_name: str) -> Model:
-    return Model(model_name, print_progress=False, redirect_whispercpp_logs_to=None)
+    path = download_model(model_name)
+    started = time.monotonic()
+    with _hiding_stderr:
+        model = Model(path, print_progress=False, redirect_whispercpp_logs_to=None)
+    logger.info("Loaded Whisper %s in %.1f seconds.", model_name, time.monotonic() - started)
+    return model
 
 
 def _log_engine(level: int, message: str) -> None:
@@ -34,17 +55,22 @@ def _log_engine(level: int, message: str) -> None:
         logger.log(levels[level], "transcribe.cpp: %s", message.rstrip())
 
 
-@cache
-def load_qwencleo_asr():
-    """QwenCleo-ASR shrunk to 8 bits: 2.2 GB instead of 4.1. Downloaded on first use."""
-    logger.info("Loading QwenCleo-ASR. The first time, this downloads 2.2 GB.")
-    started = time.monotonic()
-    path = hf_hub_download(
+def download_qwencleo_asr(on_progress: Callable[[int], None] | None = None) -> str:
+    """Get QwenCleo-ASR shrunk to 8 bits: 2.2 GB instead of 4.1."""
+    return download(
         "reomar15/QwenCleo-ASR-transcribe-cpp-GGUF",
         "QwenCleo-ASR-1.7B-Q8_0.gguf",
         revision="08c66976a0496e1e3f1a88965eea123631e634fa",  # so the file can't change under us
+        on_progress=on_progress,
     )
-    with redirect_stderr(to=None):  # hides the logs it prints as soon as it's imported
+
+
+@cache
+def load_qwencleo_asr():
+    path = download_qwencleo_asr()
+    started = time.monotonic()
+    # Hides the logs it prints as soon as it's imported.
+    with _hiding_stderr, redirect_stderr(to=None):
         import transcribe_cpp
 
         transcribe_cpp.set_log_callback(_log_engine)
@@ -73,8 +99,14 @@ def dictate(
             "System Settings > Privacy & Security > Microphone."
         )
 
+    logger.debug("Transcribing")
+    started = time.monotonic()
     # suppress_nst leaves out notes such as [BLANK_AUDIO], which aren't speech.
-    return " ".join(segment.text for segment in model.transcribe(audio, suppress_nst=True))
+    text = " ".join(segment.text for segment in model.transcribe(audio, suppress_nst=True))
+    logger.debug(
+        "Transcribed in %.1f seconds: %d characters", time.monotonic() - started, len(text)
+    )
+    return text
 
 
 def dictate_qwnecleo_asr(

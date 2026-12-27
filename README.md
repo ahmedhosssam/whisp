@@ -1,9 +1,8 @@
 # Whisp
 
 Local voice dictation for macOS. Hold Option, speak, let go, and your words are pasted
-wherever your cursor is. It understands Egyptian Arabic mixed with English. Everything is
-transcribed on your Mac with [QwenCleo-ASR](https://huggingface.co/mohammedaly22/QwenCleo-ASR),
-so your voice never leaves it.
+wherever your cursor is. It understands Egyptian Arabic mixed with English, and has a faster
+mode for English alone. Everything is transcribed on your Mac, so your voice never leaves it.
 
 ## Setup
 
@@ -16,7 +15,7 @@ uv run whisp
 ```
 
 A waveform icon appears in the menu bar. The first launch takes longer, because it downloads
-the speech model (about 2.2 GB).
+the speech model (about 2.2 GB). The icon shows how far it is.
 
 Whisp needs two permissions in **System Settings > Privacy & Security**. Until Whisp is
 packaged as its own app, macOS gives them to the terminal you start it from:
@@ -38,6 +37,19 @@ To discard a recording, press any other key or click before letting go. To close
 choose **Quit** from its menu.
 
 Pasting goes through the clipboard, so it replaces whatever you had copied.
+
+## Languages
+
+Choose one from **Language** in Whisp's menu. It remembers your choice the next time it starts.
+
+| Language | Model | Download |
+|---|---|---|
+| Egyptian Arabic, also mixed with English (the default) | [QwenCleo-ASR](https://huggingface.co/mohammedaly22/QwenCleo-ASR) | 2.2 GB |
+| English (very fast) | [Whisper base.en](https://huggingface.co/ggerganov/whisper.cpp) | 148 MB |
+
+Each model is downloaded the first time you choose its language. Meanwhile the icon turns into
+an arrow with the percentage, and you can keep dictating in the language you were using. If the
+download fails, the icon shows **!**. Choose the language again to retry.
 
 ## Settings
 
@@ -79,6 +91,10 @@ It never includes the keys you type. Once it passes 5 MB, the next start moves i
 | `single_instance.py` | Makes sure only one Whisp runs at a time |
 | `hotkey.py` | Notices when Option is held on its own |
 | `recording.py` | Captures the microphone, in memory only |
+| `languages.py` | Lists the languages and the model each one uses |
+| `language_menu.py` | Switches languages from the menu |
+| `download.py` | Downloads a model, unless it's already there |
+| `download_icon.py` | Draws the menu bar icon shown during a download |
 | `dictate.py` | Records, then turns the audio into text |
 | `paste.py` | Pastes the text at the cursor |
 | `popup.py` | The floating window |

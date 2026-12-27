@@ -11,6 +11,7 @@ dependencies = [
     "pywhispercpp>=1.5.1",
     "rumps>=0.4.0",
     "sounddevice>=0.5.6",
+    "tqdm>=4.70.2",
     "transcribe-cpp>=0.6.0",
 ]
 
