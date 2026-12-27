@@ -1,8 +1,9 @@
 # Whisp
 
 Local voice dictation for macOS. Hold Option, speak, let go, and your words are pasted
-wherever your cursor is. Everything is transcribed on your Mac with
-[whisper.cpp](https://github.com/ggml-org/whisper.cpp), so your voice never leaves it.
+wherever your cursor is. It understands Egyptian Arabic mixed with English. Everything is
+transcribed on your Mac with [QwenCleo-ASR](https://huggingface.co/mohammedaly22/QwenCleo-ASR),
+so your voice never leaves it.
 
 ## Setup
 
@@ -15,7 +16,7 @@ uv run whisp
 ```
 
 A waveform icon appears in the menu bar. The first launch takes longer, because it downloads
-the speech model (about 150 MB).
+the speech model (about 2.2 GB).
 
 Whisp needs two permissions in **System Settings > Privacy & Security**. Until Whisp is
 packaged as its own app, macOS gives them to the terminal you start it from:
@@ -42,7 +43,6 @@ Edit these in the code, then quit and start Whisp again.
 | Setting | File | What it does |
 |---|---|---|
 | `HOLD_SECONDS` | `src/whisp/hotkey.py` | How long to hold Option before recording starts |
-| `DEFAULT_MODEL` | `src/whisp/dictate.py` | The Whisper model. `base.en` only understands English |
 | `REST`, `SWELL`, `LOBES` | `src/whisp/ink.py` | The size and stretch of the drop in the popup |
 
 ## Other commands
@@ -77,6 +77,7 @@ uv run python -m whisp.menu_bar
 | `voice_level.py` | Measures how loud and how sharp your voice is, for the animation |
 | `transcribe.py` | Transcribes a file |
 
-Built with [pywhispercpp](https://github.com/absadiki/pywhispercpp),
+Built with [transcribe.cpp](https://github.com/handy-computer/transcribe.cpp),
+[pywhispercpp](https://github.com/absadiki/pywhispercpp),
 [PyObjC](https://github.com/ronaldoussoren/pyobjc), [rumps](https://github.com/jaredks/rumps)
 and [sounddevice](https://github.com/spatialaudio/python-sounddevice).

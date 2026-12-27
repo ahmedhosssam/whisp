@@ -14,7 +14,7 @@ from AppKit import NSApplication, NSApplicationActivationPolicyAccessory
 from PyObjCTools import AppHelper
 from Quartz import CGRequestPostEventAccess
 
-from whisp.dictate import DEFAULT_MODEL, NoSoundError, dictate, load_model
+from whisp.dictate import NoSoundError, dictate_qwnecleo_asr, load_qwencleo_asr
 from whisp.hotkey import watch_option
 from whisp.paste import paste
 from whisp.popup import Popup
@@ -57,7 +57,7 @@ class Dictation:
     def _dictate(self, voice: VoiceLevel) -> None:
         text = ""
         try:
-            text = dictate(stop=self._stop, on_chunk=voice.hear)
+            text = dictate_qwnecleo_asr(stop=self._stop, on_chunk=voice.hear)
         except NoSoundError as error:
             print(error, file=sys.stderr)
         finally:
@@ -80,12 +80,21 @@ def main() -> None:
     # Seeing Option in other apps and pasting both need the Accessibility permission.
     # macOS asks for it here if it's missing.
     CGRequestPostEventAccess()
-    load_model(DEFAULT_MODEL)  # before the icon appears, so the first dictation is fast
 
     dictation = Dictation()
-    watch_option(dictation.start, dictation.finish, dictation.cancel)
     # template=True lets macOS recolor the icon for light and dark menu bars.
-    rumps.App("Whisp", icon=str(ICON), template=True, quit_button="Quit").run()
+    app = rumps.App("Whisp", title="…", icon=str(ICON), template=True, quit_button="Quit")
+
+    def load() -> None:
+        load_qwencleo_asr()
+        AppHelper.callAfter(on_loaded)
+
+    def on_loaded() -> None:
+        app.title = None  # removes the "…"
+        watch_option(dictation.start, dictation.finish, dictation.cancel)
+
+    threading.Thread(target=load, daemon=True).start()  # so the icon doesn't wait for the model
+    app.run()
 
 
 if __name__ == "__main__":
