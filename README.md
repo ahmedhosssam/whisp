@@ -31,6 +31,9 @@ packaged as its own app, macOS gives them to the terminal you start it from:
 3. Speak. The drop in the popup moves with your voice.
 4. Let go. The text is pasted at your cursor.
 
+Whisp only starts when Option is held on its own. Shortcuts such as Option+Tab or Option+Shift
+don't start it, even when they belong to another app.
+
 To discard a recording, press any other key or click before letting go. To close Whisp,
 choose **Quit** from its menu.
 
