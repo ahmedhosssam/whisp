@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 824 824" role="img" aria-label="Whisp">
+  <defs>
+    <linearGradient id="night" x2="0" y2="1">
+      <stop stop-color="#3b3b42"/>
+      <stop offset="1" stop-color="#121217"/>
+    </linearGradient>
+  </defs>
+  <rect width="824" height="824" rx="185" fill="url(#night)"/>
+  <!-- A faint edge, so it doesn't disappear on a dark page -->
+  <rect x="4" y="4" width="816" height="816" rx="181" fill="none" stroke="#fff" stroke-opacity=".16" stroke-width="8"/>
+  <g fill="#fff">
+    <rect x="148.8" y="353.5" width="48.8" height="97.5" rx="24.4"/>
+    <rect x="246.2" y="246.2" width="48.8" height="312" rx="24.4"/>
+    <rect x="339.9" y="148.8" width="48.8" height="526.5" rx="24.4"/>
+    <rect x="441.2" y="265.8" width="48.8" height="273" rx="24.4"/>
+    <rect x="534.9" y="197.5" width="48.8" height="409.5" rx="24.4"/>
+    <rect x="626.5" y="324.2" width="48.8" height="165.8" rx="24.4"/>
+  </g>
+</svg>

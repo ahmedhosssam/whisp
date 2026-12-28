@@ -1,8 +1,21 @@
+<div align="center">
+
+<img src="assets/logo.svg" width="128" alt="Whisp's logo, a sound wave">
+
 # Whisp
 
-Local voice dictation for macOS. Hold Option, speak, let go, and your words are pasted
-wherever your cursor is. It understands Egyptian Arabic mixed with English, and has a faster
-mode for English alone. Everything is transcribed on your Mac, so your voice never leaves it.
+**Hold Option. Speak. Let go.**<br>
+Voice dictation for your Mac, in Egyptian Arabic, English, or a mix of both.
+
+<a href="https://github.com/ahmedhosssam/whisp/releases/latest"><img src="assets/download.svg" height="46" alt="Download for Mac"></a>
+
+[Install](#install) · [Usage](#usage) · [Languages](#languages) · [Microphone](#microphone) · [Troubleshooting](#if-something-goes-wrong)
+
+</div>
+
+Whisp pastes what you say wherever your cursor is, in any app. It understands Egyptian Arabic
+mixed with English, and has a faster mode for English alone. Everything is transcribed on your
+Mac, so your voice never leaves it.
 
 ## Install
 
