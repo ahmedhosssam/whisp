@@ -21,7 +21,7 @@ from whisp.dictate import NoSoundError
 from whisp.hotkey import watch_option
 from whisp.language_menu import LanguageMenu
 from whisp.languages import Language, last_used
-from whisp.log import log_errors, logger, setup
+from whisp.log import PERMITTED, log_errors, logger, setup
 from whisp.microphone_menu import MicrophoneMenu
 from whisp.paste import paste
 from whisp.popup import Popup
@@ -139,7 +139,8 @@ def main() -> None:
     else:
         logger.warning(
             "The Accessibility permission is missing, so Whisp can't notice Option or paste. "
-            "Allow your terminal in System Settings > Privacy & Security > Accessibility."
+            "Allow %s in System Settings > Privacy & Security > Accessibility.",
+            PERMITTED,
         )
 
     rumps.events.before_quit.register(end)

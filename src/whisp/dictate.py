@@ -13,7 +13,7 @@ from pywhispercpp.model import Model
 from pywhispercpp.utils import redirect_stderr
 
 from whisp.download import download
-from whisp.log import logger, setup
+from whisp.log import PERMITTED, logger, setup
 from whisp.recording import record
 
 DEFAULT_MODEL = "base.en"
@@ -95,7 +95,7 @@ def dictate(
     audio = record(stop, on_chunk)
     if not audio.any():
         raise NoSoundError(
-            "No sound was captured. Allow your terminal to use the mic in "
+            f"No sound was captured. Allow {PERMITTED} to use the mic in "
             "System Settings > Privacy & Security > Microphone."
         )
 
@@ -120,7 +120,7 @@ def dictate_qwnecleo_asr(
     audio = record(stop, on_chunk)
     if not audio.any():
         raise NoSoundError(
-            "No sound was captured. Allow your terminal to use the mic in "
+            f"No sound was captured. Allow {PERMITTED} to use the mic in "
             "System Settings > Privacy & Security > Microphone."
         )
 

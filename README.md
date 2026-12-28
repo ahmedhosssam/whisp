@@ -4,9 +4,27 @@ Local voice dictation for macOS. Hold Option, speak, let go, and your words are 
 wherever your cursor is. It understands Egyptian Arabic mixed with English, and has a faster
 mode for English alone. Everything is transcribed on your Mac, so your voice never leaves it.
 
-## Setup
+## Install
 
-You need a Mac and [uv](https://docs.astral.sh/uv/).
+You need a Mac with Apple silicon and macOS 14 or later.
+
+1. Download the DMG from the [latest release](https://github.com/ahmedhosssam/whisp/releases/latest),
+   open it, and drag Whisp to Applications.
+2. Open Whisp. macOS blocks it the first time, because it isn't notarized by Apple. Go to
+   **System Settings > Privacy & Security**, scroll down, and click **Open Anyway**.
+3. A waveform icon appears in the menu bar. The first launch takes longer, because it downloads
+   the speech model (about 2.2 GB). The icon shows how far it is.
+
+Whisp needs two permissions in **System Settings > Privacy & Security**:
+
+- **Accessibility**, to notice the Option key and to paste. macOS asks for it when Whisp opens.
+- **Microphone**, to hear you. macOS asks for it the first time you hold Option.
+
+If holding Option still does nothing after you allow it, quit Whisp and open it again.
+
+## Run it from the code
+
+You need [uv](https://docs.astral.sh/uv/).
 
 ```sh
 git clone git@github.com:ahmedhosssam/whisp.git
@@ -14,14 +32,10 @@ cd whisp
 uv run whisp
 ```
 
-A waveform icon appears in the menu bar. The first launch takes longer, because it downloads
-the speech model (about 2.2 GB). The icon shows how far it is.
+Run this way, Whisp gets its permissions through your terminal, so allow the terminal instead.
+Only one Whisp runs at a time, so quit the app first.
 
-Whisp needs two permissions in **System Settings > Privacy & Security**. Until Whisp is
-packaged as its own app, macOS gives them to the terminal you start it from:
-
-- **Accessibility**, to notice the Option key and to paste
-- **Microphone**, to hear you
+To make the app and its DMG in `dist`, run `packaging/build.sh`.
 
 ## Usage
 

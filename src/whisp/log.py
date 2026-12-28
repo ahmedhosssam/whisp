@@ -14,6 +14,9 @@ from pathlib import Path
 LOG_FILE = Path.home() / "Library/Logs/Whisp/log.txt"
 MAX_BYTES = 5_000_000  # past this, the next start moves the log to log.old.txt and begins a new one
 
+# Who macOS gives the permissions to: Whisp.app, or the terminal when Whisp runs from the code.
+PERMITTED = "Whisp" if getattr(sys, "frozen", False) else "your terminal"
+
 logger = logging.getLogger("whisp")
 
 
