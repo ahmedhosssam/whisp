@@ -9,6 +9,7 @@ from collections.abc import Callable, Iterator
 import numpy as np
 import sounddevice as sd
 
+from whisp import microphones
 from whisp.log import logger, setup
 
 SAMPLE_RATE = 16_000  # Hz, the rate Whisper expects
@@ -28,13 +29,17 @@ def stream(stop: threading.Event | None = None) -> Iterator[np.ndarray]:
             logger.warning("The mic reported a problem: %s", status)
         chunks.put(data[:, 0].copy())  # sounddevice reuses its buffer
 
-    with sd.InputStream(
-        samplerate=SAMPLE_RATE,
-        blocksize=int(SAMPLE_RATE * CHUNK_SECONDS),
-        channels=1,
-        dtype="float32",
-        callback=on_audio,
-    ) as mic:
+    with (
+        microphones.reserve() as device,
+        sd.InputStream(
+            samplerate=SAMPLE_RATE,
+            blocksize=int(SAMPLE_RATE * CHUNK_SECONDS),
+            device=device,
+            channels=1,
+            dtype="float32",
+            callback=on_audio,
+        ) as mic,
+    ):
         logger.info("Recording from %s.", sd.query_devices(mic.device)["name"])
         while not (stop and stop.is_set()):
             try:

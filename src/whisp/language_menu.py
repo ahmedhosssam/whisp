@@ -34,8 +34,8 @@ class LanguageMenu:
             language: rumps.MenuItem(language.name, callback=partial(self._on_click, language))
             for language in LANGUAGES
         }
-        self._submenu = rumps.MenuItem("Language")
-        app.menu = [(self._submenu, list(self._items.values())), rumps.separator]
+        self.item = rumps.MenuItem("Language")
+        self.item.update(self._items.values())
 
     def choose(self, language: Language) -> None:
         """Switch to this language, now or as soon as its model is ready."""
@@ -102,7 +102,7 @@ class LanguageMenu:
             item.title = language.name + note
             item.state = language is self._dictation.language
         if self._dictation.language:
-            self._submenu.title = f"Language: {self._dictation.language.name}"
+            self.item.title = f"Language: {self._dictation.language.name}"
 
         # The icon is about the language you're waiting for.
         percent = self._loading.get(self._wanted)

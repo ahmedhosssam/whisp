@@ -22,6 +22,7 @@ from whisp.hotkey import watch_option
 from whisp.language_menu import LanguageMenu
 from whisp.languages import Language, last_used
 from whisp.log import log_errors, logger, setup
+from whisp.microphone_menu import MicrophoneMenu
 from whisp.paste import paste
 from whisp.popup import Popup
 from whisp.single_instance import claim
@@ -147,7 +148,10 @@ def main() -> None:
 
     # template=True lets macOS recolor the icon for light and dark menu bars.
     app = rumps.App("Whisp", icon=str(ICON), template=True, quit_button="Quit")
-    LanguageMenu(app, Dictation()).choose(last_used())
+    languages = LanguageMenu(app, Dictation())
+    mics = MicrophoneMenu(app)
+    app.menu = [languages.item, mics.item, rumps.separator]
+    languages.choose(last_used())
     app.run()
 
 

@@ -27,7 +27,7 @@ packaged as its own app, macOS gives them to the terminal you start it from:
 
 1. Put your cursor where you want the text.
 2. Hold **Option** for half a second. A popup appears in the top-right corner as soon as the
-   mic is on. Bluetooth headphones need up to a second more than the Mac's own mic.
+   mic is on.
 3. Speak. The drop in the popup moves with your voice.
 4. Let go. The text is pasted at your cursor.
 
@@ -51,6 +51,16 @@ Choose one from **Language** in Whisp's menu. It remembers your choice the next 
 Each model is downloaded the first time you choose its language. Meanwhile the icon turns into
 an arrow with the percentage, and you can keep dictating in the language you were using. If the
 download fails, the icon shows **!**. Choose the language again to retry.
+
+## Microphone
+
+Whisp uses the same mic as macOS, which is your headset's mic while one is connected. To use
+another one, choose it from **Microphone** in Whisp's menu.
+
+Whisp remembers your choice. While that mic isn't connected, it goes back to the one macOS uses.
+
+The Mac's own mic starts faster than Bluetooth headphones, which need about a second to turn
+their mic on.
 
 ## Settings
 
@@ -94,6 +104,8 @@ It never includes the keys you type. Once it passes 5 MB, the next start moves i
 | `recording.py` | Captures the microphone, in memory only |
 | `languages.py` | Lists the languages and the model each one uses |
 | `language_menu.py` | Switches languages from the menu |
+| `microphones.py` | Finds the mics and remembers which one to use |
+| `microphone_menu.py` | Switches mics from the menu |
 | `download.py` | Downloads a model, unless it's already there |
 | `download_icon.py` | Draws the menu bar icon shown during a download |
 | `dictate.py` | Records, then turns the audio into text |
