@@ -17,6 +17,7 @@ from whisp.log import PERMITTED, logger, setup
 from whisp.recording import record
 
 DEFAULT_MODEL = "base.en"
+SILENCE = 0.01  # nobody spoke if the loudest sound is below this; normal speech is above 0.1
 
 # Both models hide what they print while loading. If they did it at the same time, the second
 # could leave stderr hidden for good, and with it any crash.
@@ -123,6 +124,9 @@ def dictate_qwnecleo_asr(
             f"No sound was captured. Allow {PERMITTED} to use the mic in "
             "System Settings > Privacy & Security > Microphone."
         )
+    if np.abs(audio).max() < SILENCE:
+        logger.debug("Not transcribing, because the loudest sound was below %s", SILENCE)
+        return ""  # given only silence, this model makes up words
 
     logger.debug("Transcribing")
     started = time.monotonic()
