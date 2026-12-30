@@ -26,5 +26,15 @@ def main() -> None:
     logger.debug("Started the menu bar app in the background, as process %d", process.pid)
 
 
+def run_on_terminal() -> None:
+    """Run Whisp in this process, only for testing: uv run whisp-terminal
+
+    The log shows in the terminal, and closing the terminal or pressing Ctrl+C ends Whisp.
+    """
+    from whisp import menu_bar
+
+    menu_bar.main()
+
+
 if __name__ == "__main__":
     main()
